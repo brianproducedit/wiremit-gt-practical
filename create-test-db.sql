@@ -1,0 +1,1 @@
+CREATE DATABASE wiremit_transfers_test;

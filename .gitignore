@@ -1,0 +1,34 @@
+# User-provided brief, private planning, and learning notes
+docs/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Test and coverage output
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Tooling and editor files
+.mypy_cache/
+.ruff_cache/
+.vscode/
+
+# Local and generated files
+*.log
+*.sqlite3
+.postgres-data/
+dist/
+build/
+*.egg-info/
+.coverage.*
