@@ -71,23 +71,23 @@ def create_transfer(
     return serialize_transfer(row)
 
 
-@router.get("/transfers/{transfer_id}", response_model=TransferOut)
+@router.get("/transfers/{id}", response_model=TransferOut)
 def get_transfer(
-    transfer_id: int,
+    id: int,
     connection: Connection = Depends(get_connection),
 ) -> TransferOut:
     row = connection.execute(
         f"SELECT {TRANSFER_COLUMNS} FROM transfers WHERE id = %s",
-        (transfer_id,),
+        (id,),
     ).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Transfer not found")
     return serialize_transfer(row)
 
 
-@router.patch("/transfers/{transfer_id}/cancel", response_model=TransferOut)
+@router.patch("/transfers/{id}/cancel", response_model=TransferOut)
 def cancel_transfer(
-    transfer_id: int,
+    id: int,
     connection: Connection = Depends(get_connection),
 ) -> TransferOut:
     # The status predicate makes the state transition atomic under concurrent requests.
@@ -98,14 +98,14 @@ def cancel_transfer(
         WHERE id = %s AND status = 'PENDING'
         RETURNING {TRANSFER_COLUMNS}
         """,
-        (transfer_id,),
+        (id,),
     ).fetchone()
     if row is not None:
         return serialize_transfer(row)
 
     existing = connection.execute(
         "SELECT status FROM transfers WHERE id = %s",
-        (transfer_id,),
+        (id,),
     ).fetchone()
     if existing is None:
         raise HTTPException(status_code=404, detail="Transfer not found")
