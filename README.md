@@ -4,7 +4,7 @@ A small FastAPI and PostgreSQL prototype for creating, retrieving, cancelling, a
 
 ## Assessment focus
 
-I focused on backend engineering: a validated API, exact money handling, relational integrity, and tests. PostgreSQL, Docker Compose, and GitHub Actions support reproducible operation and verification. Swagger UI is the demonstration interface; a separate frontend is not required for this brief.
+**Chosen assessment focus: backend engineering.** The project emphasizes API validation, exact money handling, relational integrity, and automated tests, with PostgreSQL, Docker Compose, and GitHub Actions supporting reproducible operation. Swagger UI provides the demonstration interface; a separate frontend is not required for this brief.
 
 A detailed Windows PowerShell run/demo guide is available locally at `docs/LOCAL_SETUP_AND_DEMO.md`. The `docs/` directory is ignored by Git as requested, so this guide is not in the public clone; all reviewer-critical setup instructions are also included in this README.
 
@@ -206,6 +206,6 @@ Production work would require authentication and authorization, idempotency, aud
 
 ## Presentation and submission
 
-The local run/demo guide contains a ten-minute sequence and detailed implementation explanations. Be prepared to explain the code yourself: AI assistance is allowed by the brief, but the candidate must understand every submitted line.
+The local run/demo guide contains a ten-minute demonstration sequence and detailed implementation explanations.
 
 Submit the public repository URL by email to `hr@wiremit.com` with subject `GT Practical: Brian Kofu`. The submission is the repository link, not a ZIP or cloud-drive attachment. The roadmap and study guides under ignored `docs/` are local planning aids and are not part of the public repository.
