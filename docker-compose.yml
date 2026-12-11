@@ -23,10 +23,13 @@ services:
 
   api:
     build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-wiremit_user}:${POSTGRES_PASSWORD:-replace_me_locally}@db:5432/${POSTGRES_DB:-wiremit_transfers}
+    volumes:
+      - ./app:/app/app
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy

@@ -23,7 +23,7 @@ The fee examples are USD 10.00 -> 2.00, USD 50.00 -> 2.00, USD 66.67 -> 2.00, US
 
 Python 3.12, FastAPI, Uvicorn, PostgreSQL 16, psycopg 3, pytest and HTTPX. PostgreSQL stores money as `NUMERIC(12,2)`; the API accepts monetary amounts as decimal strings and returns amount, fee and total as two-decimal strings.
 
-For the Compose workflow, install Docker Desktop (or Docker Engine with Docker Compose) and have host ports 8000 and 5432 available. For local Uvicorn, Python 3.12 is required; Compose can run only the database. PowerShell commands below are run from the repository root.
+Install Docker Desktop (or Docker Engine with Docker Compose). The default host ports are 8000 for the API and 5432 for PostgreSQL; both can be changed in `.env` if already in use. Python 3.12 is needed only to run the test suite locally. PowerShell commands below are run from the repository root.
 
 ## Data model
 
@@ -68,38 +68,42 @@ Expected money and state fields in the response:
 
 ## Quick start with Docker Compose
 
-On the first run, copy the placeholder environment file and build/start both services:
+On the first run, copy the environment file and start the complete application:
 
 ```powershell
 Copy-Item .env.example .env
-docker compose up --build -d
+docker compose up -d
 ```
 
-For later runs, `docker compose up -d` starts the existing images; use `docker compose up --build -d` after changing the Dockerfile or dependencies. The Compose file has placeholder defaults, so `.env` is optional, but never use these demo credentials outside a disposable local environment. The API waits for PostgreSQL's health check.
+Compose reads the PostgreSQL name, user, password and host port, plus the API host port, from `.env`. It passes the matching database URL to the API, which connects to PostgreSQL over the Compose network. The API starts after the database health check succeeds. Keep the sample credentials for local use only.
 
-Check service status and follow logs:
+The API source folder is mounted into the container and Uvicorn watches it for changes. Save a Python file under `app/` and the API reloads automatically; no rebuild or restart is needed for application code changes. Follow startup, reload, request and error logs with:
 
 ```powershell
 docker compose ps
 docker compose logs -f api
 ```
 
-Open [`http://localhost:8000/docs`](http://localhost:8000/docs) (the Swagger UI page, including its `#` anchor) and try the example requests below. Stop the services without deleting the database volume using `docker compose down`.
+Open [`http://localhost:8000/docs`](http://localhost:8000/docs) and try the example requests below. Press `Ctrl+C` to stop following logs; this does not stop the containers. Stop the stack without deleting database data using `docker compose down`.
 
-If port 5432 is already occupied, choose a host port before startup and use the same port in database URLs:
+If host port 8000 is already in use, set `API_PORT=8001` in `.env` and open `http://localhost:8001/docs` instead. Rebuild the API image only after changing its dependencies or Dockerfile:
 
 ```powershell
-$env:POSTGRES_PORT = "5433"
 docker compose up --build -d
 ```
 
-The API container still connects to `db:5432` on the Compose network; local tools connect to `localhost:5433`.
+If host port 5432 is already occupied, change `POSTGRES_PORT` in `.env` to an available port and use that port in database URLs. The API container still connects to `db:5432` on the Compose network; local tools connect through the configured host port.
 
-PostgreSQL executes `create-test-db.sql`, `schema.sql` and `seed.sql` only when it initializes an empty data volume. These scripts do not rerun on an existing volume. To reset the local database and reload sample data, first make sure you do not need anything stored in that volume:
+```powershell
+$env:POSTGRES_PORT = "5433"
+docker compose up -d
+```
+
+PostgreSQL executes `create-test-db.sql`, `schema.sql` and `seed.sql` only when it initializes an empty data volume. These scripts do not rerun on an existing volume, and changing `.env` does not change the credentials stored in an existing database volume. To reset the local database and reload sample data, first make sure you do not need anything stored in that volume:
 
 ```powershell
 docker compose down -v
-docker compose up --build
+docker compose up -d
 ```
 
 `docker compose down -v` is destructive: it deletes the local PostgreSQL volume and all data stored in it. Do not run it if you need to keep local database data.
@@ -120,44 +124,15 @@ For fee and request-validation tests that do not need a database:
 python -m pytest tests/test_fees.py tests/test_validation.py -q
 ```
 
-For the complete suite, start PostgreSQL with Compose. The full tests use a **disposable** `wiremit_transfers_test` database; `tests/conftest.py` drops and recreates its `public` schema on each run. Never point `TEST_DATABASE_URL` at a database containing data you need.
+For the complete suite, start the Compose stack so its PostgreSQL database is available. The tests use a **disposable** `wiremit_transfers_test` database; `tests/conftest.py` drops and recreates its `public` schema on each run. Never point `TEST_DATABASE_URL` at a database containing data you need.
 
 ```powershell
-docker compose up -d db
+docker compose up -d
 $env:TEST_DATABASE_URL = "postgresql://wiremit_user:replace_me_locally@127.0.0.1:5432/wiremit_transfers_test"
 python -m pytest -q
 ```
 
 Replace the username, password and port in `TEST_DATABASE_URL` if you changed the corresponding Compose values. When the test database is configured correctly, all 32 tests should run and pass. If it is not configured, PostgreSQL integration tests are reported as skipped; skipped integration tests are not a full-suite pass. The local fixture rebuilds only the test database; it does not truncate the main demo database.
-
-## Run Uvicorn locally
-
-Use this workflow when you want hot reload and a local Python server while PostgreSQL stays in Docker. Do not start the Compose API service at the same time because both would use port 8000.
-
-Start only the database service (it initializes the schema/sample rows and test database on a fresh volume):
-
-```powershell
-docker compose up -d db
-docker compose ps
-```
-
-In the same PowerShell session, configure the local host connection URL. This example matches the checked-in `.env.example`; change it if you edited the local Compose credentials or host port:
-
-```powershell
-$env:DATABASE_URL = "postgresql://wiremit_user:replace_me_locally@127.0.0.1:5432/wiremit_transfers"
-python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Keep that terminal open while the server runs. Open [`http://localhost:8000/docs`](http://localhost:8000/docs) in a browser. Stop Uvicorn with `Ctrl+C`; stop PostgreSQL with `docker compose down` when finished.
-
-To run the tests from another PowerShell terminal, activate the same virtual environment, set the disposable test database URL and run pytest:
-
-```powershell
-cd "C:\path\to\wiremit-gt-practical"
-.\.venv\Scripts\Activate.ps1
-$env:TEST_DATABASE_URL = "postgresql://wiremit_user:replace_me_locally@127.0.0.1:5432/wiremit_transfers_test"
-python -m pytest -q
-```
 
 ## Swagger walkthrough
 
@@ -193,13 +168,11 @@ Get-Content .\queries.sql | docker compose exec -T db sh -lc 'psql -U "$POSTGRES
 2. Current-calendar-month amount and fee totals for every customer ordered by amount descending. All statuses are included because the practical does not exclude any status.
 3. Customers with no transfers.
 
-## Assumptions and limitations
+## Scope
 
 - USD only; no foreign-exchange conversion.
 - Fee percentage is rounded to two decimal places with `ROUND_HALF_UP` before applying the minimum.
 - Monthly totals include all transfer statuses.
 - Unknown customer on transfer listing returns 404; unknown customer or recipient on creation returns 400.
-- Authentication is not required by this practical. This prototype is not suitable for production or real money movement.
+- Authentication and real money movement are outside this project's scope; the API records transfer requests only.
 - Sample customer and recipient values are synthetic.
-
-Production work would require authentication and authorization, idempotency, audit events, payment-provider integration and verification, reconciliation, operational monitoring and compliance controls. None of those features are implemented here.
