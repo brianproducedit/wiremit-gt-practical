@@ -46,6 +46,9 @@ def test_reporting_queries_and_database_constraints(seeded_database: str) -> Non
     "values",
     [
         (1, 1, Decimal("9.99"), Decimal("2.00"), Decimal("11.99"), "PENDING"),
+        (1, 1, Decimal("1000.01"), Decimal("30.00"), Decimal("1030.01"), "PENDING"),
+        (1, 1, Decimal("100.00"), Decimal("1.99"), Decimal("101.99"), "PENDING"),
+        (1, 1, Decimal("100.00"), Decimal("3.00"), Decimal("104.00"), "PENDING"),
         (1, 1, Decimal("10.00"), Decimal("2.00"), Decimal("12.00"), "UNKNOWN"),
         (1, 3, Decimal("10.00"), Decimal("2.00"), Decimal("12.00"), "PENDING"),
     ],
