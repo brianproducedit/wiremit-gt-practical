@@ -203,9 +203,3 @@ Get-Content .\queries.sql | docker compose exec -T db sh -lc 'psql -U "$POSTGRES
 - Sample customer and recipient values are synthetic.
 
 Production work would require authentication and authorization, idempotency, audit events, payment-provider integration and verification, reconciliation, operational monitoring, and compliance controls. None of those features are implemented here.
-
-## Presentation and submission
-
-The local run/demo guide contains a ten-minute demonstration sequence and detailed implementation explanations.
-
-Submit the public repository URL by email to `hr@wiremit.com` with subject `GT Practical: Brian Kofu`. The submission is the repository link, not a ZIP or cloud-drive attachment. The roadmap and study guides under ignored `docs/` are local planning aids and are not part of the public repository.
