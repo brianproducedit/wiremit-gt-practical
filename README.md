@@ -1,10 +1,10 @@
 # Wiremit Transfer Request Service
 
-A small FastAPI and PostgreSQL prototype for creating, retrieving, cancelling, and listing USD transfer requests. It records requests only: **it does not process payments or disburse money**.
+A small FastAPI and PostgreSQL prototype for creating, retrieving, cancelling and listing USD transfer requests. It records requests only: **it does not process payments or disburse money**.
 
 ## Assessment focus
 
-**Chosen assessment focus: backend engineering.** The project emphasizes API validation, exact money handling, relational integrity, and automated tests, with PostgreSQL, Docker Compose, and GitHub Actions supporting reproducible operation. Swagger UI provides the demonstration interface; a separate frontend is not required for this brief.
+**Chosen assessment focus: backend engineering.** The project emphasizes API validation, exact money handling, relational integrity and automated tests, with PostgreSQL, Docker Compose and GitHub Actions supporting reproducible operation. Swagger UI provides the demonstration interface; a separate frontend is not required for this brief.
 
 A detailed Windows PowerShell run/demo guide is available locally at `docs/LOCAL_SETUP_AND_DEMO.md`. The `docs/` directory is ignored by Git as requested, so this guide is not in the public clone; all reviewer-critical setup instructions are also included in this README.
 
@@ -15,13 +15,13 @@ A detailed Windows PowerShell run/demo guide is available locally at `docs/LOCAL
 - Total is exactly amount plus fee.
 - New requests are always `PENDING`. This service has no payment-processing endpoint.
 - A recipient must belong to the customer creating the transfer.
-- Permitted statuses are `PENDING`, `PAID`, `FAILED`, and `CANCELLED`.
+- Permitted statuses are `PENDING`, `PAID`, `FAILED` and `CANCELLED`.
 
-The fee examples are USD 10.00 -> 2.00, USD 50.00 -> 2.00, USD 66.67 -> 2.00, USD 100.00 -> 3.00, and USD 1,000.00 -> 30.00.
+The fee examples are USD 10.00 -> 2.00, USD 50.00 -> 2.00, USD 66.67 -> 2.00, USD 100.00 -> 3.00 and USD 1,000.00 -> 30.00.
 
 ## Technology and prerequisites
 
-Python 3.12, FastAPI, Uvicorn, PostgreSQL 16, psycopg 3, pytest, and HTTPX. PostgreSQL stores money as `NUMERIC(12,2)`; the API accepts monetary amounts as decimal strings and returns amount, fee, and total as two-decimal strings.
+Python 3.12, FastAPI, Uvicorn, PostgreSQL 16, psycopg 3, pytest and HTTPX. PostgreSQL stores money as `NUMERIC(12,2)`; the API accepts monetary amounts as decimal strings and returns amount, fee and total as two-decimal strings.
 
 For the Compose workflow, install Docker Desktop (or Docker Engine with Docker Compose) and have host ports 8000 and 5432 available. For local Uvicorn, Python 3.12 is required; Compose can run only the database. PowerShell commands below are run from the repository root.
 
@@ -29,9 +29,9 @@ For the Compose workflow, install Docker Desktop (or Docker Engine with Docker C
 
 - `customers` stores synthetic customer identity and creation time.
 - `recipients` belongs to one customer. A unique `(customer_id, id)` key supports the database ownership rule.
-- `transfers` links one customer to one of that customer's recipients and stores amount, fee, total, status, and timestamp. A composite foreign key enforces recipient ownership even if a write bypasses the API.
+- `transfers` links one customer to one of that customer's recipients and stores amount, fee, total, status and timestamp. A composite foreign key enforces recipient ownership even if a write bypasses the API.
 
-`schema.sql` creates the tables and constraints. `seed.sql` creates 3 synthetic customers, 4 recipients, and 10 sample transfers. One customer has no transfer history. Pending records include both older-than-one-hour and recent examples.
+`schema.sql` creates the tables and constraints. `seed.sql` creates 3 synthetic customers, 4 recipients and 10 sample transfers. One customer has no transfer history. Pending records include both older-than-one-hour and recent examples.
 
 ## API
 
@@ -40,10 +40,10 @@ Interactive OpenAPI documentation is available at [`http://localhost:8000/docs`]
 | Method and path | Behavior |
 |---|---|
 | `GET /health` | Runs `SELECT 1`; returns `{"status":"ok"}` or HTTP 503 if PostgreSQL is unavailable. |
-| `POST /transfers` | Validates ownership and amount, calculates fee/total, and creates a `PENDING` request with HTTP 201. Invalid request/customer/recipient returns HTTP 400. |
-| `GET /transfers/{id}` | Returns a transfer or HTTP 404. |
-| `PATCH /transfers/{id}/cancel` | Atomically cancels a pending transfer; returns HTTP 404 if missing and HTTP 409 if its current state is not pending. |
-| `GET /customers/{id}/transfers` | Lists transfers newest-first; supports `?status=PENDING`, `PAID`, `FAILED`, or `CANCELLED`. Unknown customer returns 404; invalid status returns 400. |
+| `POST /transfers` | Validates ownership and amount, calculates fee/total and creates a `PENDING` request with HTTP 201. Invalid request/customer/recipient returns HTTP 400. |
+| `GET /transfers/{transfer_id}` | Returns a transfer or HTTP 404. |
+| `PATCH /transfers/{transfer_id}/cancel` | Atomically cancels a pending transfer; returns HTTP 404 if missing and HTTP 409 if its current state is not pending. |
+| `GET /customers/{id}/transfers` | Lists transfers newest-first; supports `?status=PENDING`, `PAID`, `FAILED` or `CANCELLED`. Unknown customer returns 404; invalid status returns 400. |
 
 Example creation request:
 
@@ -95,7 +95,7 @@ docker compose up --build -d
 
 The API container still connects to `db:5432` on the Compose network; local tools connect to `localhost:5433`.
 
-PostgreSQL executes `create-test-db.sql`, `schema.sql`, and `seed.sql` only when it initializes an empty data volume. These scripts do not rerun on an existing volume. To reset the local database and reload sample data, first make sure you do not need anything stored in that volume:
+PostgreSQL executes `create-test-db.sql`, `schema.sql` and `seed.sql` only when it initializes an empty data volume. These scripts do not rerun on an existing volume. To reset the local database and reload sample data, first make sure you do not need anything stored in that volume:
 
 ```powershell
 docker compose down -v
@@ -128,7 +128,7 @@ $env:TEST_DATABASE_URL = "postgresql://wiremit_user:replace_me_locally@127.0.0.1
 python -m pytest -q
 ```
 
-Replace the username, password, and port in `TEST_DATABASE_URL` if you changed the corresponding Compose values. When the test database is configured correctly, all 32 tests should run and pass. If it is not configured, PostgreSQL integration tests are reported as skipped; skipped integration tests are not a full-suite pass. The local fixture rebuilds only the test database; it does not truncate the main demo database.
+Replace the username, password and port in `TEST_DATABASE_URL` if you changed the corresponding Compose values. When the test database is configured correctly, all 32 tests should run and pass. If it is not configured, PostgreSQL integration tests are reported as skipped; skipped integration tests are not a full-suite pass. The local fixture rebuilds only the test database; it does not truncate the main demo database.
 
 ## Run Uvicorn locally
 
@@ -150,7 +150,7 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Keep that terminal open while the server runs. Open [`http://localhost:8000/docs`](http://localhost:8000/docs) in a browser. Stop Uvicorn with `Ctrl+C`; stop PostgreSQL with `docker compose down` when finished.
 
-To run the tests from another PowerShell terminal, activate the same virtual environment, set the disposable test database URL, and run pytest:
+To run the tests from another PowerShell terminal, activate the same virtual environment, set the disposable test database URL and run pytest:
 
 ```powershell
 cd "C:\path\to\wiremit-gt-practical"
@@ -174,11 +174,11 @@ At [`http://localhost:8000/docs`](http://localhost:8000/docs), use **Try it out*
    }
    ```
 
-   The response should show `fee: "3.00"`, `total: "103.00"`, and `status: "PENDING"`.
+   The response should show `fee: "3.00"`, `total: "103.00"` and `status: "PENDING"`.
 
 3. Try `POST /transfers` with `"amount": "9.99"`; it should return HTTP 400 with a clear validation message.
-4. `GET /transfers/{id}` with the saved ID should return the created request.
-5. `PATCH /transfers/{id}/cancel` with the same ID should return HTTP 200 and `CANCELLED`. Repeating cancellation should return HTTP 409.
+4. `GET /transfers/{transfer_id}` with the saved ID should return the created request. The path's `transfer_id` identifies the same transfer represented by `id` in the response body.
+5. `PATCH /transfers/{transfer_id}/cancel` with the same ID should return HTTP 200 and `CANCELLED`. Repeating cancellation should return HTTP 409.
 6. `GET /customers/{id}/transfers?status=CANCELLED` should list that customer's cancelled request. An unknown customer returns 404; an unsupported status returns 400.
 
 ## SQL reports
@@ -190,7 +190,7 @@ Get-Content .\queries.sql | docker compose exec -T db sh -lc 'psql -U "$POSTGRES
 ```
 
 1. Pending transfers older than one hour, with customer and recipient names.
-2. Current-calendar-month amount and fee totals for every customer, ordered by amount descending. All statuses are included because the practical does not exclude any status.
+2. Current-calendar-month amount and fee totals for every customer ordered by amount descending. All statuses are included because the practical does not exclude any status.
 3. Customers with no transfers.
 
 ## Assumptions and limitations
@@ -202,4 +202,4 @@ Get-Content .\queries.sql | docker compose exec -T db sh -lc 'psql -U "$POSTGRES
 - Authentication is not required by this practical. This prototype is not suitable for production or real money movement.
 - Sample customer and recipient values are synthetic.
 
-Production work would require authentication and authorization, idempotency, audit events, payment-provider integration and verification, reconciliation, operational monitoring, and compliance controls. None of those features are implemented here.
+Production work would require authentication and authorization, idempotency, audit events, payment-provider integration and verification, reconciliation, operational monitoring and compliance controls. None of those features are implemented here.
