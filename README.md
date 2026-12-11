@@ -6,7 +6,7 @@ A small FastAPI and PostgreSQL prototype for creating, retrieving, cancelling an
 
 **Chosen assessment focus: backend engineering.** The project emphasizes API validation, exact money handling, relational integrity and automated tests, with PostgreSQL, Docker Compose and GitHub Actions supporting reproducible operation. Swagger UI provides the demonstration interface; a separate frontend is not required for this brief.
 
-A detailed Windows PowerShell run/demo guide is available locally at `docs/LOCAL_SETUP_AND_DEMO.md`. The `docs/` directory is ignored by Git as requested, so this guide is not in the public clone; all reviewer-critical setup instructions are also included in this README.
+This README includes the setup, test, API and SQL commands needed to run and demonstrate the project from a public clone.
 
 ## Business rules
 
@@ -86,18 +86,25 @@ docker compose logs -f api
 
 Open [`http://localhost:8000/docs`](http://localhost:8000/docs) and try the example requests below. Press `Ctrl+C` to stop following logs; this does not stop the containers. Stop the stack without deleting database data using `docker compose down`.
 
-If host port 8000 is already in use, set `API_PORT=8001` in `.env` and open `http://localhost:8001/docs` instead. Rebuild the API image only after changing its dependencies or Dockerfile:
+If host port 8000 is already in use, set this in `.env` and open `http://localhost:8001/docs` instead:
+
+```dotenv
+API_PORT=8001
+```
+
+Rebuild the API image only after changing its dependencies or Dockerfile:
 
 ```powershell
 docker compose up --build -d
 ```
 
-If host port 5432 is already occupied, change `POSTGRES_PORT` in `.env` to an available port and use that port in database URLs. The API container still connects to `db:5432` on the Compose network; local tools connect through the configured host port.
+If host port 5432 is already occupied, set `POSTGRES_PORT` in `.env` to an available port, for example:
 
-```powershell
-$env:POSTGRES_PORT = "5433"
-docker compose up -d
+```dotenv
+POSTGRES_PORT=5433
 ```
+
+Then run `docker compose up -d`. The API still connects to `db:5432` on the Compose network; local tools connect through the configured host port.
 
 PostgreSQL executes `create-test-db.sql`, `schema.sql` and `seed.sql` only when it initializes an empty data volume. These scripts do not rerun on an existing volume, and changing `.env` does not change the credentials stored in an existing database volume. To reset the local database and reload sample data, first make sure you do not need anything stored in that volume:
 
@@ -136,7 +143,7 @@ Replace the username, password and port in `TEST_DATABASE_URL` if you changed th
 
 ## Swagger walkthrough
 
-At [`http://localhost:8000/docs`](http://localhost:8000/docs), use **Try it out** for each endpoint:
+At the Swagger URL from Quick Start (`http://localhost:8000/docs` by default), use **Try it out** for each endpoint:
 
 1. `GET /health` should return HTTP 200 and `{"status":"ok"}`.
 2. `POST /transfers` with this valid request should return HTTP 201. Save the returned `id` for the next calls:
@@ -158,15 +165,17 @@ At [`http://localhost:8000/docs`](http://localhost:8000/docs), use **Try it out*
 
 ## SQL reports
 
-Run the three queries in `queries.sql` against the main Compose database. In PowerShell:
+With the Compose database running, run all three queries against the main sample database. From PowerShell in the repository root:
 
 ```powershell
-Get-Content .\queries.sql | docker compose exec -T db sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+Get-Content -Raw .\queries.sql | docker compose exec -T db psql -U wiremit_user -d wiremit_transfers
 ```
 
 1. Pending transfers older than one hour, with customer and recipient names.
 2. Current-calendar-month amount and fee totals for every customer ordered by amount descending. All statuses are included because the practical does not exclude any status.
 3. Customers with no transfers.
+
+The command uses the default database user and name from `.env.example`. If you changed `POSTGRES_USER` or `POSTGRES_DB`, replace those two arguments with the values used to initialize the database. Existing database volumes retain their original role and database even if `.env` changes.
 
 ## Scope
 
@@ -176,3 +185,7 @@ Get-Content .\queries.sql | docker compose exec -T db sh -lc 'psql -U "$POSTGRES
 - Unknown customer on transfer listing returns 404; unknown customer or recipient on creation returns 400.
 - Authentication and real money movement are outside this project's scope; the API records transfer requests only.
 - Sample customer and recipient values are synthetic.
+
+## Next steps
+
+If the service were extended beyond this practical, sensible next work would be authentication and authorization, idempotency for transfer creation, an audit trail, and verified payment-provider events with reconciliation. None of these are implemented here.
